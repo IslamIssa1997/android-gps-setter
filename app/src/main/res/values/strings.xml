@@ -129,6 +129,8 @@
     <string name="setting_target_apps">Target apps</string>
     <string name="setting_target_apps_summary">Choose which apps receive the fake location</string>
     <string name="setting_spoof_all">Spoof every app</string>
+    <string name="setting_fake_shared_feed">Fake through Google location services</string>
+    <string name="setting_fake_shared_feed_summary">Off (recommended): only apps that ask Android for location themselves get the fake, so nothing leaks to other apps. Apps that get their location from Google Play Services need \"Add to scope\" from their three-dot menu in the target list. On: Play Services\' shared location is faked too, but only while every app using it is ticked. Play Services may remember the fake for a short while.</string>
     <string name="setting_spoof_all_summary">When on, every app on your phone gets the fake location — including apps that use Google location services (Maps, etc.). Turn off to spoof only the apps in your target list.</string>
 
     <!-- Settings: wifi -->

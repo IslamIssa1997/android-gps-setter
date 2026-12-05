@@ -117,6 +117,7 @@ class ActivitySettings : AppCompatActivity() {
             "enable_broadcast_control" -> PrefManager.enableBroadcastControl
             "verbose_log" -> PrefManager.verboseLog
             "spoof_all_scoped" -> PrefManager.spoofAllScoped
+            "fake_shared_feed" -> PrefManager.fakeSharedFeed
             else -> defValue
         }
 
@@ -139,6 +140,7 @@ class ActivitySettings : AppCompatActivity() {
                 "enable_broadcast_control" -> PrefManager.enableBroadcastControl = value
                 "verbose_log" -> PrefManager.verboseLog = value
                 "spoof_all_scoped" -> PrefManager.spoofAllScoped = value
+                "fake_shared_feed" -> PrefManager.fakeSharedFeed = value
             }
         }
 

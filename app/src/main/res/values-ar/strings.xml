@@ -91,6 +91,8 @@
     <string name="setting_target_apps">التطبيقات المستهدفة</string>
     <string name="setting_target_apps_summary">اختر التطبيقات التي ستتلقى الموقع المزيّف</string>
     <string name="setting_spoof_all">تزييف الموقع لكل التطبيقات</string>
+    <string name="setting_fake_shared_feed">التزييف عبر خدمات موقع Google</string>
+    <string name="setting_fake_shared_feed_summary">إيقاف (موصى به): يحصل على الموقع المزيّف فقط التطبيق الذي يطلب الموقع من أندرويد بنفسه، فلا يتسرب لأي تطبيق آخر. التطبيقات التي تأخذ موقعها من خدمات Google Play تحتاج \"إضافة إلى النطاق\" من قائمة النقاط الثلاث في قائمة الأهداف. تشغيل: يتم تزييف الموقع المشترك لخدمات Play أيضًا، لكن فقط عندما تكون كل التطبيقات التي تستخدمه محددة. قد تتذكر خدمات Play الموقع المزيّف لفترة قصيرة.</string>
     <string name="setting_spoof_all_summary">عند التفعيل يحصل كل تطبيق على هاتفك على الموقع المزيّف — بما في ذلك التطبيقات التي تستخدم خدمات موقع Google (مثل الخرائط). أوقفه لتزييف التطبيقات الموجودة في قائمة الأهداف فقط.</string>
     <string name="filter_user_apps">تطبيقات المستخدم</string>
     <string name="filter_system_apps">تطبيقات النظام</string>

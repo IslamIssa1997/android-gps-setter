@@ -164,12 +164,35 @@ class LocationHook(
     private fun shouldSpoofCall(chain: XposedInterface.Chain): Boolean {
         if (!settings.isStarted) return false
         if (settings.spoofAllScoped) return true
-        val callers = CallerIdentity.packagesFrom(chain.args)
-        val hit = callers.firstOrNull { settings.shouldSpoof(it) }
+        val hit = targetFor(CallerIdentity.resolve(chain.args))
         if (hit != null && settings.isVerboseLogging) {
             module.log(Log.DEBUG, TAG, "system: faking for $hit")
         }
         return hit != null
+    }
+
+    /**
+     * The targeted app a call or registration belongs to, or null if it must get the real location.
+     *
+     * The app making the call counts directly. Apps it is merely acting for (a WorkSource, e.g.
+     * Play Services asking on behalf of Maps, WhatsApp and a weather app at once) do NOT count by
+     * default: that request is one shared feed, so faking it for one target fakes it for all of
+     * them, and Play Services then remembers the fake as its last location for anyone who asks
+     * later. Only when the user opts in, and only when EVERY app sharing the feed is a target, is a
+     * shared feed faked.
+     */
+    private fun targetFor(callers: CallerIdentity.Callers): String? {
+        callers.direct.firstOrNull { settings.shouldSpoof(it) }?.let { return it }
+        if (settings.fakeSharedFeed &&
+            callers.proxied.isNotEmpty() &&
+            callers.proxied.all { settings.shouldSpoof(it) }
+        ) {
+            return callers.proxied.first()
+        }
+        if (settings.isVerboseLogging && callers.proxied.any { settings.shouldSpoof(it) }) {
+            module.log(Log.DEBUG, TAG, "system: kept shared feed real ($callers)")
+        }
+        return null
     }
 
     // ---------------------------------------------------------------- system server
@@ -214,11 +237,22 @@ class LocationHook(
             }
         }
 
+        // One Receiver per listening app: fake only the targeted ones. (This used to fake every
+        // receiver whenever spoofing was on, handing the fake to every app on Android 11 and older.)
         module.hook(
             Class.forName(
                 "com.android.server.LocationManagerService\$Receiver", false, classLoader
             ).getDeclaredMethod("callLocationChangedLocked", Location::class.java)
-        ).intercept { chain -> replaceFirstLocationArg(chain, "android", SYSTEM_INTERVAL) }
+        ).intercept { chain ->
+            if (!settings.isStarted) return@intercept chain.proceed()
+            val doSpoof = settings.spoofAllScoped ||
+                targetFor(CallerIdentity.resolve(listOf(chain.thisObject))) != null
+            if (!doSpoof) return@intercept chain.proceed()
+            refresh("android", SYSTEM_INTERVAL)
+            val args = chain.args.toTypedArray()
+            args[0] = fakeLocation(args[0] as Location?)
+            chain.proceed(args)
+        }
     }
 
     private fun hookModernLocationManagerService(classLoader: ClassLoader) {
@@ -253,11 +287,10 @@ class LocationHook(
             }
         }
 
-        runCatching {
-            protectedHook(
-                serviceClass.getDeclaredMethod("injectLocation", Location::class.java)
-            ) { chain -> replaceFirstLocationArg(chain, "android", SYSTEM_INTERVAL) }
-        }.onFailure { module.log(Log.WARN, TAG, "injectLocation not hooked: $it") }
+        // injectLocation is deliberately NOT hooked. Play Services uses it to store its latest fix
+        // as the phone's last known location -- one value shared by every app. Faking it there
+        // gave every app that asked "where was the phone last?" the fake. Targets already get a
+        // fake answer from the per-caller getLastLocation hook above.
 
         hookProviderDispatch(classLoader)
         hookGeofencing(classLoader)
@@ -417,14 +450,17 @@ class LocationHook(
                 if (!settings.isStarted) return@protectedHook chain.proceed()
 
                 val registration = chain.thisObject
-                // Resolve the app this registration is really serving -- including the app behind a
-                // gms/fused or system ("android") proxy, via its WorkSource/attribution -- so we only
-                // fake genuine targets. Without this we would fake gms/"android" wholesale just for
-                // holding the registration, spilling the spoof onto every fused reader (and our own
-                // blue dot). Fall back to the direct holder if nothing deeper resolves.
-                val packages = CallerIdentity.packagesFrom(listOf(registration))
-                    .ifEmpty { listOfNotNull(registrationPackage(registration)).toSet() }
-                val target = packages.firstOrNull { settings.shouldSpoof(it) }
+                // Work out which app owns this registration. A registration held by a middleman
+                // (Play Services, "android") on behalf of several apps is a shared feed and stays
+                // real unless every app in it is a target -- see targetFor(). Fall back to the
+                // registration's own identity if the field walk finds nothing.
+                val found = CallerIdentity.resolve(listOf(registration))
+                val callers = if (found.direct.isEmpty()) {
+                    CallerIdentity.Callers(
+                        listOfNotNull(registrationPackage(registration)).toSet(), found.proxied
+                    )
+                } else found
+                val target = targetFor(callers)
                 val doSpoof = settings.spoofAllScoped || target != null
                 if (!doSpoof) return@protectedHook chain.proceed()
 
@@ -464,7 +500,7 @@ class LocationHook(
             identity.javaClass.getMethod("getPackageName").invoke(identity) as? String
         }.getOrElse {
             // Fall back to scanning fields if the accessor is absent on a vendor build.
-            CallerIdentity.packagesFrom(listOf(registration)).firstOrNull()
+            CallerIdentity.resolve(listOf(registration)).direct.firstOrNull()
         }
     }
 
@@ -710,9 +746,7 @@ class LocationHook(
         interval: Long,
     ): Any? {
         refresh(packageName, interval)
-        val gate = if (packageName == "android") settings.isStarted
-                   else settings.shouldSpoof(packageName)
-        if (!gate) return chain.proceed()
+        if (!settings.shouldSpoof(packageName)) return chain.proceed()
         val args = chain.args.toTypedArray()
         args[0] = fakeLocation(args[0] as Location?)
         return chain.proceed(args)

@@ -227,6 +227,10 @@ object PrefManager {
         get() = local.getBoolean(XposedPrefs.SPOOF_ALL_SCOPED, XposedPrefs.Defaults.SPOOF_ALL_SCOPED)
         set(value) = edit { putBoolean(XposedPrefs.SPOOF_ALL_SCOPED, value) }
 
+    var fakeSharedFeed: Boolean
+        get() = local.getBoolean(XposedPrefs.FAKE_SHARED_FEED, XposedPrefs.Defaults.FAKE_SHARED_FEED)
+        set(value) = edit { putBoolean(XposedPrefs.FAKE_SHARED_FEED, value) }
+
     var targetApps: Set<String>
         get() = local.getString(XposedPrefs.TARGET_APPS, "")
             .orEmpty()

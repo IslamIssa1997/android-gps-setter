@@ -32,14 +32,36 @@ object CallerIdentity {
     /** No-arg getters that expose a nested request/identity/work source when the field name varies. */
     private val NESTED_METHODS = arrayOf("getRequest", "getWorkSource", "getIdentity")
 
-    /** Every package name that can be found among a call's arguments. */
-    fun packagesFrom(args: List<Any?>): Set<String> {
-        val found = linkedSetOf<String>()
-        args.forEach { collect(it, found, mutableSetOf(), 0) }
-        return found
+    /**
+     * The apps behind a call, split by how they are attached to it.
+     *
+     * [direct] is the app actually making the call or holding the registration (its own package
+     * name, identity or attribution). [proxied] is every app named in a WorkSource -- the list a
+     * middleman such as Play Services attaches to say "I am asking on behalf of these apps".
+     *
+     * The split matters for leaks: a middleman's request is ONE shared feed. Faking it because a
+     * single target is in its WorkSource hands the fake to every other app that middleman serves,
+     * and the middleman keeps it as its own last known location afterwards.
+     */
+    class Callers(val direct: Set<String>, val proxied: Set<String>) {
+        override fun toString() = "direct=$direct proxied=$proxied"
     }
 
-    private fun collect(value: Any?, out: MutableSet<String>, seen: MutableSet<Int>, depth: Int) {
+    fun resolve(args: List<Any?>): Callers {
+        val direct = linkedSetOf<String>()
+        val proxied = linkedSetOf<String>()
+        val seen = mutableSetOf<Int>()
+        args.forEach { collect(it, direct, proxied, seen, 0) }
+        return Callers(direct, proxied)
+    }
+
+    private fun collect(
+        value: Any?,
+        out: MutableSet<String>,
+        proxied: MutableSet<String>,
+        seen: MutableSet<Int>,
+        depth: Int,
+    ) {
         if (value == null || depth > MAX_DEPTH) return
 
         if (value is String) {
@@ -58,9 +80,10 @@ object CallerIdentity {
         // fused provider asking on behalf of Google Maps or WhatsApp. Those names live in an
         // internal array (and optional work chains) that the generic field walk below never opens,
         // so pull them out explicitly. Without this, gms-proxied requests look like they belong to
-        // gms and slip past per-app targeting.
+        // gms and slip past per-app targeting. They are kept apart from the direct caller, because
+        // faking a shared feed for one of them leaks the fake to all of them.
         if (cls.name == "android.os.WorkSource") {
-            collectWorkSource(value, out)
+            collectWorkSource(value, proxied)
             return
         }
         for (name in PACKAGE_FIELDS) {
@@ -69,13 +92,13 @@ object CallerIdentity {
             }
         }
         for (name in NESTED_FIELDS) {
-            readField(cls, value, name)?.let { collect(it, out, seen, depth + 1) }
+            readField(cls, value, name)?.let { collect(it, out, proxied, seen, depth + 1) }
         }
         // Field names for the request/work source differ across Android versions; reach them through
         // their public getters too (e.g. Registration.getRequest().getWorkSource()).
         for (name in NESTED_METHODS) {
             runCatching { cls.getMethod(name).invoke(value) }
-                .getOrNull()?.let { collect(it, out, seen, depth + 1) }
+                .getOrNull()?.let { collect(it, out, proxied, seen, depth + 1) }
         }
     }
 

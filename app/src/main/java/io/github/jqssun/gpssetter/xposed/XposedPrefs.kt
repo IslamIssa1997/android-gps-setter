@@ -50,6 +50,8 @@ object XposedPrefs {
     /** Comma-separated package allowlist. Empty means "every scoped app", see [SPOOF_ALL_SCOPED]. */
     const val TARGET_APPS = "target_apps"
     const val SPOOF_ALL_SCOPED = "spoof_all_scoped"
+    /** Also fake a shared Play Services feed when every app sharing it is a target. */
+    const val FAKE_SHARED_FEED = "fake_shared_feed"
     /**
      * Comma-separated packages the user has upgraded to the hook method ("Add to scope"). Our own
      * record of them, so if LSPosed resets the module's scope to its shipped default on an update,
@@ -160,6 +162,9 @@ object XposedPrefs {
         // blue dot -- and it short-circuited the per-target check entirely. Per-app is the sane,
         // expected default; "spoof everything" should be an explicit opt-in.
         const val SPOOF_ALL_SCOPED = false
+        // Default OFF: a shared Play Services feed is never faked, because that is what leaked the
+        // fake location to apps that were not ticked.
+        const val FAKE_SHARED_FEED = false
         const val BLOCK_GEOFENCE = true
         const val FAKE_GNSS = true
 

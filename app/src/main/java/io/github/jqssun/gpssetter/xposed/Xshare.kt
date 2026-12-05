@@ -181,6 +181,9 @@ class Xshare(private val prefs: SharedPreferences?) {
     val spoofAllScoped: Boolean
         get() = bool(XposedPrefs.SPOOF_ALL_SCOPED, XposedPrefs.Defaults.SPOOF_ALL_SCOPED)
 
+    val fakeSharedFeed: Boolean
+        get() = bool(XposedPrefs.FAKE_SHARED_FEED, XposedPrefs.Defaults.FAKE_SHARED_FEED)
+
     private val targetApps: Set<String>
         get() = str(XposedPrefs.TARGET_APPS, "")
             .split(',')
@@ -229,5 +232,6 @@ class Xshare(private val prefs: SharedPreferences?) {
             "alt=${effectiveAltitude ?: "-"} bearing=${effectiveBearing ?: "-"} " +
             "speed=${effectiveSpeed ?: "-"} moving=$isMoving " +
             "targets=${if (spoofAllScoped) "ALL" else targetApps.size.toString()} " +
+            "sharedFeed=$fakeSharedFeed " +
             "systemHooks=$isHookedSystem gnss=$fakeGnss wifi=$wifiIdentityEnabled verbose=$isVerboseLogging"
 }

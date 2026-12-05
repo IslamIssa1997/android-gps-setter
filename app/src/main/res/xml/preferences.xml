@@ -256,6 +256,15 @@
             android:summary="@string/setting_target_apps_summary"
             android:icon="@drawable/ic_advanced_hook" />
 
+        <SwitchPreferenceCompat
+            android:layout="@layout/preference_with_info"
+            android:widgetLayout="@layout/preference_switch_widget"
+            android:key="fake_shared_feed"
+            android:title="@string/setting_fake_shared_feed"
+            android:summary="@string/setting_fake_shared_feed_summary"
+            android:icon="@drawable/ic_advanced_hook"
+            android:defaultValue="false" />
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/category_wifi">
