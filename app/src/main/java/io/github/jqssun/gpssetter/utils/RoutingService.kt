@@ -28,7 +28,10 @@ class RoutingService {
 
     // Using OpenRouteService API (free tier: 2000 requests/day)
     // Alternative: you can also use MapBox, Google Directions, or OSRM
-    private val baseUrl = "https://api.openrouteservice.org/v2/directions"
+    // api.openrouteservice.org was retired on 2026-11-24 (it now answers HTTP 410 to everything,
+    // which made every route silently fall back to a straight line). The same service and the same
+    // API keys now live under api.heigit.org/openrouteservice.
+    private val baseUrl = "https://api.heigit.org/openrouteservice/v2/directions"
 
     // Supplied via local.properties as ORS_API_KEY (see app/build.gradle). Get a free key at
     // https://openrouteservice.org/dev/#/signup
