@@ -1,10 +1,12 @@
 plugins {
+    // AGP 9 compiles Kotlin itself, so 'org.jetbrains.kotlin.android' is no longer applied here.
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-    id 'com.google.android.libraries.mapsplatform.secrets-gradle-plugin'
-    id 'dagger.hilt.android.plugin'
-    id 'kotlin-parcelize'
+    id 'org.jetbrains.kotlin.plugin.parcelize'
     id 'com.google.devtools.ksp'
+    id 'com.google.dagger.hilt.android'
+    // The secrets-gradle-plugin was dropped: the keys are read from local.properties below, and
+    // that plugin by default also copied EVERY local.properties entry (keystore passwords
+    // included) into BuildConfig.
 }
 
 // Version can be overridden by CI (env VERSION_NAME / VERSION_CODE) so each build/release is
@@ -24,11 +26,16 @@ def hasSigningConfig = ['keyAlias', 'keyPassword', 'storeFile', 'storePassword']
         .every { localProps.getProperty(it) }
 
 android {
-    compileSdk 36
+    // Android 17 (API 37). Required by the libxposed 102.0.0 packages from Maven Central, which
+    // declare minCompileSdk=37. The SDK names this platform "android-37.0", so it is given as a
+    // platform string. This only sets the build tools; the app still runs on Android 8.1+ (minSdk).
+    compileSdk {
+        version = release(37)
+    }
     defaultConfig {
         applicationId "com.islam.gps"
-        minSdk 27
-        targetSdk 34
+        minSdk = 27
+        targetSdk = 34
         versionCode ciVersionCode ? ciVersionCode.toInteger() : 20000
         versionName tagName
         // testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -39,10 +46,9 @@ android {
         // so it would render a blank map here anyway. A missing key just means that feature is off.
         manifestPlaceholders = [MAPS_API_KEY: localProps.getProperty('MAPS_API_KEY', '')]
         buildConfigField("String", "ORS_API_KEY", "\"${localProps.getProperty('ORS_API_KEY', '')}\"")
-        // Google Places (POI) key. Optional; the Places source is skipped when absent. This can be
-        // the Maps key IF Places API is enabled and the key is not Android-restricted.
-        // No fallback to the Maps key: it is Android-restricted and Google Places is a web call,
-        // so it would just fail every search. Google Places is used only if a dedicated key is set.
+        // Google Places (POI) key, for Places API (New). Optional; the Places source is skipped when
+        // absent. The app sends its package name and signing SHA-1 with every search, so this key
+        // can be locked to "Android apps" (com.islam.gps) in Google Cloud.
         buildConfigField("String", "PLACES_API_KEY", "\"${localProps.getProperty('PLACES_API_KEY', '')}\"")
     }
     splits {
@@ -61,17 +67,17 @@ android {
     signingConfigs {
         if (hasSigningConfig) {
             release {
-                keyAlias localProps.getProperty('keyAlias')
-                keyPassword localProps.getProperty('keyPassword')
-                storeFile file(localProps.getProperty('storeFile'))
-                storePassword localProps.getProperty('storePassword')
+                keyAlias = localProps.getProperty('keyAlias')
+                keyPassword = localProps.getProperty('keyPassword')
+                storeFile = file(localProps.getProperty('storeFile'))
+                storePassword = localProps.getProperty('storePassword')
             }
         }
     }
 
     buildTypes {
         release {
-            minifyEnabled true
+            minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // Left unsigned when local.properties has no signing credentials, rather than failing
@@ -81,7 +87,7 @@ android {
             }
         }
         debug {
-            minifyEnabled false
+            minifyEnabled = false
             // Sign debug with the real key too. The Google Maps key is restricted to the app's
             // package name + signing SHA-1, so a debug build signed with the auto-generated debug
             // keystore gets "Authorization failure" and a blank grey map. Using one certificate
@@ -93,11 +99,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = '17'
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         viewBinding = true
@@ -107,7 +110,7 @@ android {
     flavorDimensions += "version"
     productFlavors {
         full {
-            dimension "version"
+            dimension = "version"
             isDefault = true
         }
     }
@@ -121,45 +124,53 @@ android {
     namespace = 'io.github.jqssun.gpssetter'
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
 dependencies {
 
-    // Modern Xposed API (libxposed). The framework provides these classes at runtime,
-    // so the API is compileOnly; :libxposed-api vendors the upstream sources.
-    compileOnly project(':libxposed-api')
-    // Module <-> framework service: remote preferences and module-active state.
-    implementation project(':libxposed-service')
-    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
+    // Modern Xposed API (libxposed), from Maven Central:
+    // https://repo.maven.apache.org/maven2/io/github/libxposed/
+    // The framework provides the API classes at runtime, so it is compileOnly.
+    compileOnly 'io.github.libxposed:api:102.0.0'
+    // Module <-> framework service: remote preferences and module-active state. Pulls in
+    // io.github.libxposed:interface:102.0.0 with it.
+    implementation 'io.github.libxposed:service:102.0.0'
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:6.2'
 
-    implementation 'com.google.android.gms:play-services-location:21.0.1'
-    implementation 'com.google.android.gms:play-services-maps:18.1.0'
+    implementation 'com.google.android.gms:play-services-location:21.4.0'
+    implementation 'com.google.android.gms:play-services-maps:20.1.0'
 
 
-    implementation 'androidx.core:core-ktx:1.9.0'
-    implementation 'androidx.appcompat:appcompat:1.7.0-alpha01'
-    implementation 'androidx.activity:activity-ktx:1.6.1'
-    implementation 'androidx.constraintlayout:constraintlayout:2.2.0-alpha05'
-    implementation 'androidx.preference:preference:1.2.0'
-    implementation 'androidx.datastore:datastore-preferences:1.0.0'
-    implementation "androidx.drawerlayout:drawerlayout:1.2.0-alpha01"
-    implementation 'androidx.room:room-runtime:2.5.0'
-    implementation 'androidx.room:room-ktx:2.5.0'
-    ksp 'androidx.room:room-compiler:2.5.0'
-    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.0-alpha04"
-    implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.6.0-alpha04"
+    implementation 'androidx.core:core-ktx:1.19.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.activity:activity-ktx:1.13.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'androidx.datastore:datastore-preferences:1.3.0'
+    implementation "androidx.drawerlayout:drawerlayout:1.2.0"
+    implementation 'androidx.room:room-runtime:2.8.5'
+    implementation 'androidx.room:room-ktx:2.8.5'
+    ksp 'androidx.room:room-compiler:2.8.5'
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1"
+    implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.11.1"
 
-    implementation "com.google.android.material:material:1.12.0"
-    implementation "com.google.dagger:hilt-android:2.55"
-    ksp "com.google.dagger:hilt-compiler:2.55"
+    implementation "com.google.android.material:material:1.14.0"
+    implementation "com.google.dagger:hilt-android:2.61"
+    ksp "com.google.dagger:hilt-compiler:2.61"
 
     // timber
     implementation 'com.jakewharton.timber:timber:5.0.1'
 
     // retrofit
-    implementation 'com.squareup.retrofit2:retrofit:2.9.0'
-    implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
+    implementation 'com.squareup.retrofit2:retrofit:3.0.0'
+    implementation 'com.squareup.retrofit2:converter-gson:3.0.0'
 
-    // okhttp for routing service
-    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    // okhttp for routing and search
+    implementation 'com.squareup.okhttp3:okhttp:5.5.1'
 
     implementation 'com.github.lukkass222:virtual-joystick-android:1.13.5'
 

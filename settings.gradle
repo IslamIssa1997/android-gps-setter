@@ -16,5 +16,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "GPS Setter"
 include ':app'
-include ':libxposed-api'
-include ':libxposed-service'
