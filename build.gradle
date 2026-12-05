@@ -3,8 +3,9 @@ plugins {
     id 'com.android.application' version '9.5.3' apply false
     // AGP 9 compiles Kotlin itself ("built-in Kotlin"); this only pins the Kotlin compiler version
     // it uses (AGP's own bundled one is older). It is not applied to any module.
-    id 'org.jetbrains.kotlin.android' version '2.5.0' apply false
-    id 'org.jetbrains.kotlin.plugin.parcelize' version '2.5.0' apply false
+    // Kept on 2.4.x: Hilt 2.61 (latest) reads Kotlin metadata only up to 2.4 and fails on 2.5.
+    id 'org.jetbrains.kotlin.android' version '2.4.21' apply false
+    id 'org.jetbrains.kotlin.plugin.parcelize' version '2.4.21' apply false
     id 'com.google.devtools.ksp' version '2.3.15' apply false
     id 'com.google.dagger.hilt.android' version '2.61' apply false
 }
