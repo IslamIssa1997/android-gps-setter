@@ -3,6 +3,10 @@
 All notable changes to this project are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses date-stamped versions.
 
+## [2.3.0] — 2026-12-11
+
+**Full Changelog**: https://github.com/IslamIssa1997/android-gps-setter/compare/v2.2.0...v2.3.0
+
 ## [2.2.0] — 2026-12-05
 
 **Full Changelog**: https://github.com/IslamIssa1997/android-gps-setter/compare/v2.1.7...v2.2.0
@@ -70,3 +74,4 @@ Full rebuild of the module on the modern Xposed API, plus a large feature set. P
 [2.1.6]: https://github.com/IslamIssa1997/android-gps-setter/releases/tag/v2.1.6
 [2.1.7]: https://github.com/IslamIssa1997/android-gps-setter/releases/tag/v2.1.7
 [2.2.0]: https://github.com/IslamIssa1997/android-gps-setter/releases/tag/v2.2.0
+[2.3.0]: https://github.com/IslamIssa1997/android-gps-setter/releases/tag/v2.3.0
