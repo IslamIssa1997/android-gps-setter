@@ -31,9 +31,6 @@ object MapDayNight {
     const val LIGHT = 2
     const val DARK = 3
 
-    /** How often an open map re-checks whether the sun has crossed the horizon. */
-    const val RECHECK_MS = 60_000L
-
     /**
      * Applies the chosen scheme to [map] if it differs from [current] and returns the scheme now
      * in effect (keep it and pass it back next time, so an unchanged map is left alone).

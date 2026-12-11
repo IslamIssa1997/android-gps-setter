@@ -25,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.max
@@ -192,18 +191,12 @@ class FloatingMapService : Service() {
                 map = googleMap
                 googleMap.mapType = PrefManager.mapType
                 val start = LatLng(PrefManager.getLat, PrefManager.getLng)
-                // Light by day, dark after sunset (or the fixed choice from Settings); re-checked
-                // every minute for as long as the overlay is up.
-                serviceScope.launch {
-                    var scheme: Int? = null
-                    while (true) {
-                        scheme = MapDayNight.apply(
-                            this@FloatingMapService, googleMap, scheme,
-                            PrefManager.getLat, PrefManager.getLng,
-                        )
-                        delay(MapDayNight.RECHECK_MS)
-                    }
-                }
+                // Light by day, dark after sunset (or the fixed choice from Settings); decided
+                // once when the overlay opens.
+                MapDayNight.apply(
+                    this@FloatingMapService, googleMap, null,
+                    PrefManager.getLat, PrefManager.getLng,
+                )
                 marker = googleMap.addMarker(MarkerOptions().position(start))
                 googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(start, 14f))
 

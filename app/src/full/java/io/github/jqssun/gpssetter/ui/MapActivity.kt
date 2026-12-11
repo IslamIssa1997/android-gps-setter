@@ -33,6 +33,7 @@ class MapActivity: BaseMapActivity(), OnMapReadyCallback, GoogleMap.OnMapClickLi
     private var routeLine: Polyline? = null
     private var navMarkerAnimator: android.animation.ValueAnimator? = null
     private var mapColorScheme: Int? = null
+    private var appliedColorSetting: Int? = null
 
     // Named awkwardly for history: returns true when NO location is selected (no visible pin).
     // Null-safe: before the map is ready mMarker is null, which also counts as "no pin".
@@ -171,17 +172,6 @@ class MapActivity: BaseMapActivity(), OnMapReadyCallback, GoogleMap.OnMapClickLi
             
             setOnMapClickListener(this@MapActivity)
 
-            // Re-check day/night every minute while the screen is visible, so the map flips to
-            // dark at sunset (and back at sunrise) without reopening it.
-            lifecycleScope.launch {
-                repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-                    while (true) {
-                        applyMapColorScheme()
-                        kotlinx.coroutines.delay(MapDayNight.RECHECK_MS)
-                    }
-                }
-            }
-
             // Restore the pin whenever one has been placed -- not only while spoofing is active.
             // The marker is created hidden, so without this the last chosen location was lost on
             // reopen once spoofing had been stopped.
@@ -224,13 +214,18 @@ class MapActivity: BaseMapActivity(), OnMapReadyCallback, GoogleMap.OnMapClickLi
         // without needing to recreate the map. onMapReady only runs once, when the map is created.
         if (::mMap.isInitialized) {
             mMap.mapType = viewModel.mapType
-            applyMapColorScheme()
+            // Day/night is decided once per launch (in onMapReady); only re-apply here if the
+            // setting itself was changed in Settings.
+            if (io.github.jqssun.gpssetter.utils.PrefManager.mapColorScheme != appliedColorSetting) {
+                applyMapColorScheme()
+            }
         }
     }
 
     /** Light/dark map per Settings > Map day/night; AUTO follows sunrise/sunset. */
     private fun applyMapColorScheme() {
         if (!::mMap.isInitialized) return
+        appliedColorSetting = io.github.jqssun.gpssetter.utils.PrefManager.mapColorScheme
         mapColorScheme = MapDayNight.apply(
             this, mMap, mapColorScheme, viewModel.getLat, viewModel.getLng
         )
