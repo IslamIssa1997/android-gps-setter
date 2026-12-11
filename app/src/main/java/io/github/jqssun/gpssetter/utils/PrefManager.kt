@@ -109,6 +109,11 @@ object PrefManager {
         get() = local.getInt(XposedPrefs.MAP_TYPE, 1)
         set(value) = edit { putInt(XposedPrefs.MAP_TYPE, value) }
 
+    /** Map light/dark mode; one of the MapDayNight constants. Defaults to sunrise/sunset. */
+    var mapColorScheme: Int
+        get() = local.getInt(XposedPrefs.MAP_COLOR_SCHEME, MapDayNight.AUTO)
+        set(value) = edit { putInt(XposedPrefs.MAP_COLOR_SCHEME, value) }
+
     var darkTheme: Int
         get() = local.getInt(XposedPrefs.DARK_THEME, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         set(value) = edit { putInt(XposedPrefs.DARK_THEME, value) }

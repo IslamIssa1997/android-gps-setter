@@ -77,6 +77,7 @@ object XposedPrefs {
 
     // --- app --------------------------------------------------------------
     const val MAP_TYPE = "map_type"
+    const val MAP_COLOR_SCHEME = "map_color_scheme"
     const val DARK_THEME = "dark_theme"
     const val DISABLE_UPDATE = "update_disabled"
 

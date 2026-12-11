@@ -157,6 +157,7 @@ class ActivitySettings : AppCompatActivity() {
             "mode_randomize" -> PrefManager.modeRandomize.toString()
             "accuracy_level" -> PrefManager.accuracy
             "map_type" -> PrefManager.mapType.toString()
+            "map_color_scheme" -> PrefManager.mapColorScheme.toString()
             "dark_theme" -> PrefManager.darkTheme.toString()
             "wifi_ssid" -> PrefManager.wifiSsid
             "wifi_bssid" -> PrefManager.wifiBssid
@@ -178,6 +179,7 @@ class ActivitySettings : AppCompatActivity() {
                 "mode_randomize" -> PrefManager.modeRandomize = value!!.toInt()
                 "accuracy_level" -> PrefManager.accuracy = value
                 "map_type" -> PrefManager.mapType = value!!.toInt()
+                "map_color_scheme" -> PrefManager.mapColorScheme = value!!.toInt()
                 "dark_theme" -> PrefManager.darkTheme = value!!.toInt()
                 "wifi_ssid" -> PrefManager.wifiSsid = normalizeSsid(value)
                 "wifi_bssid" -> PrefManager.wifiBssid = normalizeBssid(value)

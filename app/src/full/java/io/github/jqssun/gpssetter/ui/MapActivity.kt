@@ -14,6 +14,7 @@ import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.*
 import io.github.jqssun.gpssetter.R
+import io.github.jqssun.gpssetter.utils.MapDayNight
 import io.github.jqssun.gpssetter.utils.ext.getAddress
 import io.github.jqssun.gpssetter.utils.ext.showToast
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ class MapActivity: BaseMapActivity(), OnMapReadyCallback, GoogleMap.OnMapClickLi
     private val searchMarkers = mutableListOf<Marker>()
     private var routeLine: Polyline? = null
     private var navMarkerAnimator: android.animation.ValueAnimator? = null
+    private var mapColorScheme: Int? = null
 
     // Named awkwardly for history: returns true when NO location is selected (no visible pin).
     // Null-safe: before the map is ready mMarker is null, which also counts as "no pin".
@@ -152,6 +154,7 @@ class MapActivity: BaseMapActivity(), OnMapReadyCallback, GoogleMap.OnMapClickLi
             val navClear = (52 * resources.displayMetrics.density).toInt()
             setPadding(0, 80, 0, navClear)
             mapType = viewModel.mapType
+            applyMapColorScheme()
 
 
             val zoom = 12.0f
@@ -167,6 +170,17 @@ class MapActivity: BaseMapActivity(), OnMapReadyCallback, GoogleMap.OnMapClickLi
 
             
             setOnMapClickListener(this@MapActivity)
+
+            // Re-check day/night every minute while the screen is visible, so the map flips to
+            // dark at sunset (and back at sunrise) without reopening it.
+            lifecycleScope.launch {
+                repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                    while (true) {
+                        applyMapColorScheme()
+                        kotlinx.coroutines.delay(MapDayNight.RECHECK_MS)
+                    }
+                }
+            }
 
             // Restore the pin whenever one has been placed -- not only while spoofing is active.
             // The marker is created hidden, so without this the last chosen location was lost on
@@ -210,7 +224,16 @@ class MapActivity: BaseMapActivity(), OnMapReadyCallback, GoogleMap.OnMapClickLi
         // without needing to recreate the map. onMapReady only runs once, when the map is created.
         if (::mMap.isInitialized) {
             mMap.mapType = viewModel.mapType
+            applyMapColorScheme()
         }
+    }
+
+    /** Light/dark map per Settings > Map day/night; AUTO follows sunrise/sunset. */
+    private fun applyMapColorScheme() {
+        if (!::mMap.isInitialized) return
+        mapColorScheme = MapDayNight.apply(
+            this, mMap, mapColorScheme, viewModel.getLat, viewModel.getLng
+        )
     }
 
     override fun onMapClick(latLng: LatLng) {

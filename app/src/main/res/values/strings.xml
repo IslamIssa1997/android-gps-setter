@@ -64,6 +64,11 @@
     <string name="drawer_close">Close</string>
     <string name="app_update_failed">Update failed</string>
     <string name="dark_theme">Dark theme</string>
+    <string name="map_color_scheme">Map day/night</string>
+    <string name="map_scheme_auto">Auto (sunrise/sunset)</string>
+    <string name="map_scheme_system">Follow system</string>
+    <string name="map_scheme_light">Always light</string>
+    <string name="map_scheme_dark">Always dark</string>
 
     <!-- Auto Navigation -->
     <string name="auto_navigation">Auto Navigation</string>

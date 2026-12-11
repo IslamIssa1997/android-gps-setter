@@ -23,6 +23,15 @@
             android:entryValues="@array/map_value"
             android:defaultValue="1" />
 
+        <DropDownPreference
+            android:title="@string/map_color_scheme"
+            android:summary="%s"
+            android:icon="@drawable/ic_dark_mode"
+            android:key="map_color_scheme"
+            android:entries="@array/map_color_scheme_texts"
+            android:entryValues="@array/map_color_scheme_values"
+            android:defaultValue="0" />
+
         <SwitchPreferenceCompat
             android:layout="@layout/preference_with_info"
             android:title="@string/check_update"
